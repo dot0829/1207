@@ -1,1 +1,427 @@
-Resume...
+import os, zipfile, textwrap
+
+root = "/mnt/data/ai-resume-pro"
+os.makedirs(root + "/worker", exist_ok=True)
+
+files = {}
+
+files["index.html"] = r'''<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="AI Resume Pro：履歷健檢、AI 撰寫、職缺匹配、經歷轉譯與面試教練。">
+  <title>AI Resume Pro｜智慧履歷競爭力平台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs" type="module"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="AI Resume Pro 首頁">
+        <span class="brand-mark">R</span><span>AI Resume <b>Pro</b></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="主要功能">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">⌂</span>總覽</button>
+        <button class="nav-item" data-view="check"><span class="nav-icon">▤</span>履歷健檢</button>
+        <button class="nav-item" data-view="writer"><span class="nav-icon">✦</span>AI 履歷撰寫</button>
+        <button class="nav-item" data-view="match"><span class="nav-icon">◎</span>職缺匹配</button>
+        <button class="nav-item" data-view="translate"><span class="nav-icon">⇄</span>經歷轉譯</button>
+        <button class="nav-item" data-view="builder"><span class="nav-icon">▧</span>履歷產生器</button>
+        <button class="nav-item" data-view="interview"><span class="nav-icon">◌</span>AI 面試教練</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span class="privacy-dot"></span><div><b>資料由你掌控</b><small>履歷暫存於此瀏覽器</small></div></div>
+        <button class="nav-item" id="clearData"><span class="nav-icon">⌫</span>清除本機資料</button>
+        <div class="sidebar-foot">AI RESUME PRO <span>v1.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="開啟選單">☰</button>
+        <div class="breadcrumb">工作空間 <span>/</span> <b id="pageCrumb">總覽</b></div>
+        <div class="top-actions"><span class="status-pill"><i></i> AI 助理就緒</span><button class="avatar" title="使用者">U</button></div>
+      </header>
+
+      <div class="content">
+        <section class="view active" id="view-overview">
+          <div class="hero">
+            <div class="hero-copy"><div class="eyebrow">YOUR CAREER, REIMAGINED</div><h1>讓每一段經歷，<br><em>成為你的競爭優勢。</em></h1><p>從履歷健檢、職缺匹配到面試準備，運用 AI 把你的真實能力說得更清楚、更有說服力。</p><button class="btn btn-light" data-go="check">開始履歷健檢 <span>→</span></button></div>
+            <div class="hero-art"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="hero-card"><div class="mini-top"><span>CAREER PROFILE</span><span class="mini-live">● LIVE</span></div><div class="mini-avatar">✦</div><div class="mini-line long"></div><div class="mini-line mid"></div><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mini-score"><b>+</b><span>能力持續升級</span></div></div></div>
+          </div>
+          <div class="section-heading"><div><div class="eyebrow">YOUR TOOLKIT</div><h2>六大求職加速工具</h2><p>依照求職階段，選擇最適合你的 AI 助手。</p></div></div>
+          <div class="module-grid">
+            <button class="module-card" data-go="check"><span class="module-icon blue">▤</span><span class="module-num">01 / REVIEW</span><b>履歷健檢</b><small>找出履歷亮點、缺漏與可讀性問題。</small><span class="module-arrow">↗</span></button>
+            <button class="module-card" data-go="writer"><span class="module-icon purple">✦</span><span class="module-num">02 / WRITING</span><b>AI 履歷撰寫</b><small>以 STAR 架構呈現工作成果與專業價值。</small><span class="module-arrow">↗</span></button>
+            <button class="module-card" data-go="match"><span class="module-icon green">◎</span><span class="module-num">03 / MATCH</span><b>職缺匹配</b><small>比對職缺需求、關鍵字與技能差距。</small><span class="module-arrow">↗</span></button>
+            <button class="module-card" data-go="translate"><span class="module-icon orange">⇄</span><span class="module-num">04 / TRANSFER</span><b>經歷轉譯</b><small>將日常工作轉換成可辨識的職能描述。</small><span class="module-arrow">↗</span></button>
+            <button class="module-card" data-go="builder"><span class="module-icon cyan">▧</span><span class="module-num">05 / BUILDER</span><b>履歷產生器</b><small>整理內容、即時預覽並列印成 PDF。</small><span class="module-arrow">↗</span></button>
+            <button class="module-card" data-go="interview"><span class="module-icon pink">◌</span><span class="module-num">06 / INTERVIEW</span><b>AI 面試教練</b><small>依照目標職缺練習回答並獲得回饋。</small><span class="module-arrow">↗</span></button>
+          </div>
+          <div class="bottom-grid">
+            <div class="panel"><div class="panel-title"><div><span class="eyebrow">QUICK START</span><h3>建立你的求職資料</h3></div><span class="soft-tag">建議先完成</span></div><p class="muted">先貼上履歷文字或匯入檔案，再加入目標職缺，就能開始進行個人化分析。</p><div class="progress-row"><div class="progress-track"><i id="profileProgress"></i></div><b id="profileProgressText">0%</b></div><button class="btn btn-primary" data-go="check">新增履歷資料</button></div>
+            <div class="panel tip-panel"><span class="tip-symbol">✧</span><span class="eyebrow">A BETTER RESUME TIP</span><h3>寫出成果，而不只是職責</h3><p>「負責報表製作」描述的是任務；「整合每週營運資料，讓主管更快掌握異常趨勢」則能呈現工作價值。若有可靠數據，記得補上。</p></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-check">
+          <div class="page-intro"><div class="eyebrow">01 / RESUME REVIEW</div><h1>履歷健檢</h1><p>匯入履歷或貼上內容，讓 AI 檢視完整度、表達方式與可改善之處。</p></div>
+          <div class="two-col">
+            <div class="panel form-panel">
+              <div class="panel-title"><h3>你的履歷內容</h3><span class="soft-tag">支援 PDF / DOCX / TXT</span></div>
+              <label class="upload-zone" for="resumeFile"><span class="upload-icon">↑</span><b>點擊選擇履歷檔案</b><small>或直接將檔案拖曳至此（PDF、DOCX、TXT）</small><input type="file" id="resumeFile" accept=".pdf,.docx,.txt"></label>
+              <div class="file-status" id="fileStatus">尚未選擇檔案</div>
+              <label class="field-label" for="resumeText">履歷文字</label><textarea id="resumeText" class="large-textarea" placeholder="請貼上你的履歷內容，建議包含個人摘要、工作經歷、專案成果、技能與學歷。"></textarea>
+              <button class="btn btn-primary full" data-action="review">✦ AI 分析履歷</button>
+            </div>
+            <div class="panel result-panel"><div class="panel-title"><h3>健檢分析結果</h3><span class="ai-label">✦ AI INSIGHT</span></div><div class="empty-state" id="reviewResult"><div class="empty-icon">▤</div><b>等待你的履歷</b><p>完成左側資料輸入後，點擊「AI 分析履歷」，這裡會顯示具體建議。</p></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-writer">
+          <div class="page-intro"><div class="eyebrow">02 / AI WRITING STUDIO</div><h1>AI 履歷撰寫</h1><p>把工作任務轉換成更有說服力的履歷敘述，保留真實經歷，不誇大、不捏造。</p></div>
+          <div class="two-col">
+            <div class="panel form-panel"><h3>描述你的工作經驗</h3><label class="field-label">工作職稱／角色</label><input id="writerRole" class="field" placeholder="例如：營運管理專員、資料分析師"><label class="field-label">原始工作內容</label><textarea id="writerInput" class="large-textarea" placeholder="例如：每週整理 Excel 資料、製作 Power BI 報表、協助建立部門 SOP……"></textarea><label class="field-label">想強調的方向</label><select id="writerFocus" class="field"><option>專業能力與工具</option><option>工作成果與量化效益</option><option>專案管理與跨部門協作</option><option>問題分析與流程改善</option><option>跨領域轉職能力</option></select><button class="btn btn-primary full" data-action="write">✦ 產生優化版本</button></div>
+            <div class="panel result-panel"><div class="panel-title"><h3>優化後的履歷描述</h3><button class="btn btn-ghost btn-small" data-copy="writerResult">複製內容</button></div><div class="empty-state" id="writerResult"><div class="empty-icon">✦</div><b>讓 AI 幫你整理亮點</b><p>提供職稱與工作內容，即可產生專業履歷描述、STAR 架構與待補充資訊。</p></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-match">
+          <div class="page-intro"><div class="eyebrow">03 / JOB MATCH</div><h1>職缺匹配分析</h1><p>將履歷與目標職缺放在一起比較，找出優勢、落差與可以補強的關鍵字。</p></div>
+          <div class="two-col">
+            <div class="panel form-panel"><h3>設定目標職缺</h3><label class="field-label">應徵職稱</label><input id="jobTitle" class="field" placeholder="例如：數據分析專員"><label class="field-label">職缺描述（JD）</label><textarea id="jobDescription" class="large-textarea" placeholder="貼上工作內容、必要條件、加分條件與技能需求……"></textarea><div class="field-hint">分析會依照你提供的履歷與職缺文字進行，不代表企業實際 ATS 評分。</div><button class="btn btn-primary full" data-action="match">✦ 分析職缺匹配度</button></div>
+            <div class="panel result-panel"><div class="panel-title"><h3>匹配分析</h3><span class="ai-label">MATCH REPORT</span></div><div class="empty-state" id="matchResult"><div class="empty-icon">◎</div><b>等待職缺資料</b><p>請先在履歷健檢頁面加入履歷，再貼上目標職缺。</p></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-translate">
+          <div class="page-intro"><div class="eyebrow">04 / EXPERIENCE TRANSLATOR</div><h1>經歷轉譯器</h1><p>不同行業使用不同語言。把你做過的事，轉換成目標職位看得懂的能力證據。</p></div>
+          <div class="two-col">
+            <div class="panel form-panel"><h3>轉換你的經歷</h3><label class="field-label">原本的工作內容</label><textarea id="translateInput" class="large-textarea" placeholder="例如：負責客戶資料輸入、每月整理異常清單、追蹤各單位回覆……"></textarea><label class="field-label">想應徵的職位</label><input id="translateTarget" class="field" placeholder="例如：專案管理師／資料分析師／行政管理師"><label class="field-label">補充背景（選填）</label><input id="translateContext" class="field" placeholder="例如：使用 Excel、Power BI；每月約處理 300 筆資料"><button class="btn btn-primary full" data-action="translate">✦ 轉換成職能語言</button></div>
+            <div class="panel result-panel"><div class="panel-title"><h3>可轉移能力與履歷寫法</h3><button class="btn btn-ghost btn-small" data-copy="translateResult">複製內容</button></div><div class="empty-state" id="translateResult"><div class="empty-icon">⇄</div><b>發掘經驗中的隱藏價值</b><p>AI 將辨識可轉移技能、提供履歷句型，並指出需要補充的事實。</p></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-builder">
+          <div class="page-intro"><div class="eyebrow">05 / RESUME BUILDER</div><h1>履歷產生器</h1><p>整理個人資訊與經歷，產生清楚易讀的履歷版面。完成後可使用瀏覽器列印另存為 PDF。</p></div>
+          <div class="builder-layout">
+            <div class="panel form-panel"><h3>履歷基本資料</h3><label class="field-label">姓名</label><input id="cvName" class="field" placeholder="你的姓名"><label class="field-label">應徵職稱</label><input id="cvTitle" class="field" placeholder="目標職稱"><label class="field-label">聯絡方式</label><input id="cvContact" class="field" placeholder="Email／電話／作品集網址"><label class="field-label">專業摘要</label><textarea id="cvSummary" class="field textarea-medium" placeholder="用 2–4 句話摘要你的專業定位、核心技能與代表成果。"></textarea><label class="field-label">工作經歷</label><textarea id="cvExperience" class="field textarea-medium" placeholder="公司｜職稱｜任職期間&#10;工作內容與具體成果……"></textarea><label class="field-label">技能</label><textarea id="cvSkills" class="field" placeholder="Excel、Power BI、資料分析、專案管理……"></textarea><label class="field-label">學歷／證照（選填）</label><textarea id="cvEducation" class="field textarea-medium" placeholder="學校、科系、學位、證照……"></textarea><button class="btn btn-primary full" id="updatePreview">更新履歷預覽</button><button class="btn btn-outline full" id="printResume">列印／另存 PDF</button></div>
+            <div class="resume-preview-wrap"><div class="preview-toolbar"><span>LIVE PREVIEW</span><span class="soft-tag">A4 履歷預覽</span></div><article class="resume-paper" id="resumePaper"><div class="resume-placeholder"><b>你的履歷預覽</b><p>填寫左側欄位後，點擊「更新履歷預覽」。</p></div></article></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-interview">
+          <div class="page-intro"><div class="eyebrow">06 / INTERVIEW COACH</div><h1>AI 面試教練</h1><p>根據你的經歷與目標職缺，練習更具體、有邏輯且能展現個人價值的回答。</p></div>
+          <div class="two-col">
+            <div class="panel form-panel"><h3>準備你的面試</h3><label class="field-label">目標職稱</label><input id="interviewRole" class="field" placeholder="例如：專案管理師"><label class="field-label">面試題目（可自行輸入）</label><textarea id="interviewQuestion" class="field textarea-medium" placeholder="例如：請分享一次你解決工作問題的經驗。"></textarea><label class="field-label">你的回答草稿</label><textarea id="interviewAnswer" class="large-textarea" placeholder="寫下你目前會如何回答，或先留白請 AI 提供回答方向。"></textarea><button class="btn btn-primary full" data-action="interview">✦ 取得面試教練回饋</button></div>
+            <div class="panel result-panel"><div class="panel-title"><h3>教練回饋</h3><span class="ai-label">COACHING</span></div><div class="empty-state" id="interviewResult"><div class="empty-icon">◌</div><b>準備好練習了嗎？</b><p>AI 將提供回答架構、優點、可改善處與追問題目。</p></div></div>
+          </div>
+        </section>
+
+        <footer class="footer"><span>© 2026 AI Resume Pro</span><span>你的經歷值得被好好呈現。<b>✦</b></span></footer>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="loading-overlay" id="loadingOverlay"><div class="loader-card"><div class="spinner"></div><b>AI 正在整理你的資料</b><p>正在分析內容並產生建議，請稍候…</p></div></div>
+  <script src="app.js"></script>
+</body>
+</html>
+'''
+
+files["styles.css"] = r''':root{--navy:#101d36;--navy2:#172947;--blue:#3868e8;--blue2:#5b83f4;--ink:#1c2940;--muted:#7e8ba1;--line:#e7ebf2;--bg:#f5f7fb;--white:#fff;--shadow:0 12px 34px rgba(26,48,87,.07);font-family:"DM Sans","Noto Sans TC",sans-serif;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-size:14px}button,input,textarea,select{font:inherit}button{cursor:pointer}.app-shell{min-height:100vh}.sidebar{width:250px;background:var(--navy);color:#dbe5f6;position:fixed;inset:0 auto 0 0;padding:28px 17px 18px;display:flex;flex-direction:column;z-index:20}.brand{display:flex;align-items:center;gap:11px;color:white;text-decoration:none;font-weight:700;font-size:17px;padding:0 12px 39px;letter-spacing:-.4px}.brand b{color:#83a5ff}.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#5f8aff,#3862df);font-size:19px;font-weight:800;box-shadow:0 6px 16px #234ba5}.workspace-label,.eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#91a2bf}.workspace-label{padding:0 13px 13px}.nav-list{display:grid;gap:5px}.nav-item{border:0;background:transparent;color:#aab8ce;text-align:left;padding:12px 13px;border-radius:9px;display:flex;align-items:center;gap:13px;font-weight:500;transition:.2s}.nav-item:hover{background:#ffffff0d;color:white}.nav-item.active{background:#2c4775;color:#fff;box-shadow:inset 3px 0 #79a0ff}.nav-icon{width:18px;text-align:center;font-size:18px;color:#90aef9}.sidebar-bottom{margin-top:auto}.privacy-note{display:flex;align-items:center;gap:10px;background:#ffffff0b;border:1px solid #ffffff12;border-radius:10px;padding:12px;margin:0 3px 13px}.privacy-note b,.privacy-note small{display:block}.privacy-note b{font-size:11px;color:#e7efff}.privacy-note small{font-size:10px;color:#8fa1bf;margin-top:3px}.privacy-dot{width:8px;height:8px;background:#48c89a;border-radius:50%;box-shadow:0 0 0 4px #48c89a20}.sidebar-foot{font-size:9px;letter-spacing:1px;color:#617492;padding:17px 13px 0}.sidebar-foot span{float:right}.main-area{margin-left:250px;min-height:100vh}.topbar{height:68px;background:#ffffffed;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 42px;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}.breadcrumb{font-size:12px;color:#8995a8}.breadcrumb span{padding:0 9px;color:#c3cad5}.breadcrumb b{color:#34425a}.top-actions{display:flex;align-items:center;gap:17px}.status-pill{font-size:11px;color:#62718a;background:#f2f6fb;padding:7px 11px;border-radius:20px}.status-pill i{display:inline-block;width:6px;height:6px;background:#2fc18b;border-radius:50%;margin-right:6px}.avatar{width:31px;height:31px;border:0;border-radius:50%;background:#e6edff;color:#4168cf;font-weight:700}.mobile-menu{display:none}.content{max-width:1500px;margin:auto;padding:34px 42px 20px}.view{display:none}.view.active{display:block}.hero{background:linear-gradient(112deg,#142744 0%,#1c3967 58%,#3159a5 100%);border-radius:19px;min-height:295px;padding:42px 48px;color:white;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between}.hero-copy{position:relative;z-index:2;max-width:550px}.hero .eyebrow{color:#a7c1ff}.hero h1{font-size:34px;line-height:1.35;letter-spacing:-1.1px;margin:13px 0}.hero h1 em{font-style:normal;color:#9bb9ff}.hero p{color:#c4d0e4;line-height:1.8;max-width:490px;font-size:13px;margin:0 0 22px}.btn{border:0;border-radius:8px;padding:11px 16px;font-weight:700;font-size:12px;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:10px}.btn:hover{transform:translateY(-1px);filter:brightness(1.04)}.btn-light{background:white;color:#244477}.btn-primary{background:var(--blue);color:white;box-shadow:0 6px 15px #3868e82c}.btn-outline{background:white;border:1px solid #dce3ef;color:#53627a}.btn-ghost{background:#f4f6fb;color:#596a84}.btn-small{padding:7px 10px;font-size:10px}.full{width:100%;margin-top:17px}.hero-art{width:300px;height:230px;position:relative;margin-right:50px}.orb{position:absolute;border-radius:50%;filter:blur(1px)}.orb-a{width:210px;height:210px;background:linear-gradient(145deg,#789bff50,#7ed4e51c);right:20px;top:5px}.orb-b{width:110px;height:110px;border:1px solid #a9c3ff65;right:-18px;top:-5px}.hero-card{position:absolute;top:23px;left:35px;width:220px;height:185px;background:#f8fbff;border:1px solid #ffffffaa;border-radius:13px;box-shadow:0 22px 45px #07152d66;padding:16px;color:#30425f;transform:rotate(5deg)}.mini-top{font-size:8px;letter-spacing:1px;color:#8b9bb3;display:flex;justify-content:space-between}.mini-live{color:#27ad83}.mini-avatar{width:30px;height:30px;border-radius:9px;background:#e6edff;color:#5279df;display:grid;place-items:center;margin-top:14px}.mini-line{height:6px;border-radius:5px;background:#dfe6f1;margin-top:7px}.mini-line.long{width:90px}.mini-line.mid{width:62px}.mini-bars{display:flex;align-items:end;gap:5px;height:32px;margin-top:12px}.mini-bars i{width:13px;border-radius:3px 3px 0 0;background:#88a7f4;height:45%}.mini-bars i:nth-child(2){height:80%}.mini-bars i:nth-child(3){height:60%}.mini-bars i:nth-child(4){height:95%}.mini-bars i:nth-child(5){height:72%}.mini-bars i:nth-child(6){height:100%}.mini-bars i:nth-child(7){height:85%}.mini-score{position:absolute;right:13px;bottom:18px;font-size:9px;color:#7e8ca3}.mini-score b{color:#20b78b;font-size:16px;margin-right:3px}.section-heading{margin:34px 0 16px}.section-heading h2,.page-intro h1{margin:7px 0 5px;font-size:23px;letter-spacing:-.5px}.section-heading p,.page-intro p{margin:0;color:var(--muted);font-size:12px}.section-heading .eyebrow,.page-intro .eyebrow{color:#7790bd}.module-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.module-card{position:relative;text-align:left;background:white;border:1px solid var(--line);border-radius:12px;padding:18px 18px 17px;min-height:157px;box-shadow:0 4px 15px #203d6b05;transition:.2s;color:var(--ink)}.module-card:hover{border-color:#b9c9ee;box-shadow:var(--shadow);transform:translateY(-2px)}.module-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-size:17px;margin-bottom:12px}.module-icon.blue{background:#eaf0ff;color:#4e75e4}.module-icon.purple{background:#f1edff;color:#8968dc}.module-icon.green{background:#e7f8f1;color:#28a77c}.module-icon.orange{background:#fff2e7;color:#db8b42}.module-icon.cyan{background:#e7f7fa;color:#2e9cae}.module-icon.pink{background:#fceef4;color:#c65d8d}.module-num{display:block;color:#9aa6b9;font-size:8px;letter-spacing:1.1px;margin-bottom:5px}.module-card>b{font-size:14px}.module-card small{display:block;color:#8793a6;font-size:10px;margin-top:6px}.module-arrow{position:absolute;right:17px;top:18px;color:#a0adc0;font-size:15px}.bottom-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:15px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:21px;box-shadow:0 4px 15px #203d6b04}.panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px}.panel h3{font-size:14px;margin:0 0 12px}.panel-title h3{margin:0}.soft-tag{font-size:9px;color:#7d8ca5;background:#f2f5fa;border-radius:20px;padding:6px 9px}.muted{color:#8491a5;font-size:11px;line-height:1.8;margin:13px 0}.progress-row{display:flex;align-items:center;gap:12px;margin:17px 0}.progress-track{height:6px;background:#edf1f7;border-radius:9px;flex:1;overflow:hidden}.progress-track i{display:block;height:100%;width:0;background:var(--blue);border-radius:9px;transition:.3s}.progress-row b{font-size:10px;color:#65758f}.tip-panel{background:linear-gradient(135deg,#f0f5ff,#f9fbff);border-color:#e6edfc;position:relative;overflow:hidden}.tip-panel h3{font-size:15px;margin:11px 0}.tip-panel p{font-size:11px;line-height:1.9;color:#74839b;margin:0;max-width:440px}.tip-symbol{float:right;font-size:30px;color:#8da9f4}.page-intro{margin:9px 0 23px}.page-intro h1{font-size:27px;margin:8px 0}.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}.form-panel h3{margin-bottom:18px}.field-label{display:block;font-size:11px;font-weight:700;color:#596981;margin:15px 0 7px}.field{width:100%;border:1px solid #e1e7f0;border-radius:8px;padding:11px 12px;background:#fff;color:#293951;outline:none;font-size:11px;transition:.2s}.field:focus,textarea:focus{border-color:#8ca9f1!important;box-shadow:0 0 0 3px #4778ed12}.field::placeholder,textarea::placeholder{color:#b0bac9}.large-textarea{width:100%;min-height:185px;resize:vertical;border:1px solid #e1e7f0;border-radius:8px;padding:12px;background:#fff;color:#293951;outline:none;font-size:11px;line-height:1.8}.textarea-medium{min-height:92px;resize:vertical}.upload-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px dashed #bdcbed;background:#f8faff;border-radius:10px;min-height:118px;cursor:pointer;color:#52698f}.upload-zone:hover{background:#f1f5ff;border-color:#7d9ce9}.upload-icon{width:29px;height:29px;border-radius:9px;background:#e8efff;color:#4e76df;display:grid;place-items:center;font-size:18px}.upload-zone b{font-size:11px}.upload-zone small{font-size:9px;color:#96a3b7}.upload-zone input{display:none}.file-status{font-size:10px;color:#8c9ab0;padding:7px 2px}.ai-label{font-size:9px;color:#597be0;background:#eef3ff;padding:6px 8px;border-radius:5px;letter-spacing:.6px}.result-panel{min-height:420px}.empty-state{height:330px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#8b98ab;padding:20px}.empty-icon{width:47px;height:47px;display:grid;place-items:center;border-radius:14px;background:#f0f4fc;color:#7291e7;font-size:22px;margin-bottom:13px}.empty-state b{font-size:12px;color:#65748b}.empty-state p{font-size:10px;line-height:1.8;max-width:260px}.field-hint{font-size:10px;color:#99a5b6;line-height:1.7;margin-top:9px}.result-content{font-size:11px;line-height:1.9;color:#53627a;white-space:normal;overflow-wrap:anywhere}.result-content h2,.result-content h3{font-size:13px;color:#263955;margin:17px 0 7px}.result-content h2:first-child,.result-content h3:first-child{margin-top:10px}.result-content ul{padding-left:18px}.result-content li{margin:5px 0}.result-content p{margin:7px 0}.result-content strong{color:#2e4772}.result-content pre{white-space:pre-wrap;background:#f5f7fb;padding:10px;border-radius:7px}.builder-layout{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(380px,1.2fr);gap:18px;align-items:start}.resume-preview-wrap{background:#e9edf4;border-radius:12px;padding:17px;min-height:700px}.preview-toolbar{display:flex;justify-content:space-between;align-items:center;color:#7b8aa0;font-size:9px;letter-spacing:1px;margin-bottom:12px}.resume-paper{background:white;min-height:650px;max-width:650px;margin:auto;padding:48px 52px;box-shadow:0 8px 30px #263b5c14;color:#26354b;font-family:"Noto Sans TC",sans-serif}.resume-placeholder{text-align:center;padding-top:190px;color:#a5afbf;font-size:12px}.resume-paper h1{font-size:25px;color:#1b2d4a;margin:0 0 5px}.resume-paper .resume-subtitle{color:#5276c8;font-size:12px;font-weight:700}.resume-paper .resume-contact{font-size:9px;color:#8490a2;margin:12px 0 24px}.resume-paper h2{font-size:11px;letter-spacing:1px;color:#4165ad;border-bottom:1px solid #dce4f4;padding-bottom:7px;margin:22px 0 9px}.resume-paper p{font-size:10px;line-height:1.9;white-space:pre-wrap;margin:5px 0;color:#526078}.footer{display:flex;justify-content:space-between;color:#a2adbd;font-size:9px;padding:29px 2px 7px}.footer b{color:#7897ee;margin-left:5px}.toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);opacity:0;background:#1b2b48;color:white;padding:11px 17px;border-radius:8px;font-size:11px;z-index:50;transition:.25s;pointer-events:none;box-shadow:0 8px 25px #17294733}.toast.show{opacity:1;transform:translate(-50%,0)}.loading-overlay{display:none;position:fixed;inset:0;background:#101d3677;backdrop-filter:blur(3px);z-index:60;align-items:center;justify-content:center}.loading-overlay.show{display:flex}.loader-card{background:white;padding:28px 38px;border-radius:14px;text-align:center;box-shadow:var(--shadow)}.loader-card b{display:block;font-size:13px;margin-top:13px}.loader-card p{font-size:10px;color:#8996a9}.spinner{width:30px;height:30px;border:3px solid #e8edfa;border-top-color:#4c75e8;border-radius:50%;margin:auto;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.content{padding:28px 25px}.topbar{padding:0 25px}.hero-art{margin-right:0}.hero{padding:35px}.module-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.sidebar{transform:translateX(-100%);transition:.25s;box-shadow:15px 0 40px #10203a22}.sidebar.open{transform:translateX(0)}.main-area{margin-left:0}.topbar{height:60px;padding:0 16px}.mobile-menu{display:block;border:0;background:transparent;font-size:18px;color:#53637d;margin-right:12px}.breadcrumb{margin-right:auto}.top-actions{gap:8px}.status-pill{font-size:9px}.content{padding:20px 15px}.hero{min-height:300px;padding:27px 24px}.hero h1{font-size:27px}.hero-art{display:none}.module-grid{grid-template-columns:1fr 1fr;gap:9px}.module-card{padding:14px;min-height:150px}.module-card small{line-height:1.6}.bottom-grid,.two-col,.builder-layout{grid-template-columns:1fr}.page-intro h1{font-size:24px}.result-panel{min-height:320px}.empty-state{height:260px}.resume-preview-wrap{padding:10px}.resume-paper{padding:30px 25px;min-height:600px}.footer{gap:12px;flex-wrap:wrap}}
+@media(max-width:420px){.module-grid{grid-template-columns:1fr}.hero h1{font-size:24px}.hero p{font-size:11px}.top-actions .status-pill{display:none}}
+@media print{body{background:white}.sidebar,.topbar,.content>.view:not(#view-builder),.page-intro,.form-panel,.preview-toolbar,.footer,.toast,.loading-overlay{display:none!important}.main-area{margin:0}.content{padding:0;max-width:none}.view#view-builder{display:block!important}.builder-layout{display:block}.resume-preview-wrap{background:white;padding:0;min-height:0}.resume-paper{box-shadow:none;margin:0 auto;padding:15mm 18mm;min-height:0;max-width:none;width:100%;color:#111}.resume-paper h1,.resume-paper h2,.resume-paper p{color:#111}@page{size:A4;margin:0}}
+'''
+
+files["app.js"] = r'''/* AI Resume Pro - Frontend. No API secret belongs in this file. */
+const API_URL = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev"; // Replace after deploying Cloudflare Worker.
+const STORAGE_KEY = "ai-resume-pro-v1";
+const state = { resume: "", job: "", results: {} };
+const $ = (id) => document.getElementById(id);
+const escapeHTML = (s="") => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+function save(){state.resume=$("resumeText").value;state.job=$("jobDescription").value;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){} updateProgress()}
+function restore(){try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");Object.assign(state,d);$("resumeText").value=state.resume||"";$("jobDescription").value=state.job||"";if(d.results){Object.entries(d.results).forEach(([k,v])=>{if($(k))renderResult(k,v)})}}catch(e){}updateProgress()}
+function updateProgress(){const fields=[$("resumeText").value.trim(),$("jobDescription").value.trim(),$("cvName").value.trim(),$("cvExperience").value.trim()];const pct=Math.round(fields.filter(Boolean).length/4*100);$("profileProgress").style.width=pct+"%";$("profileProgressText").textContent=pct+"%"}
+function showView(name){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));const labels={overview:"總覽",check:"履歷健檢",writer:"AI 履歷撰寫",match:"職缺匹配",translate:"經歷轉譯",builder:"履歷產生器",interview:"AI 面試教練"};$("pageCrumb").textContent=labels[name]||"總覽";$("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.go)));
+$("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+$("clearData").addEventListener("click",()=>{if(confirm("確定清除這個瀏覽器中 AI Resume Pro 儲存的資料嗎？")){localStorage.removeItem(STORAGE_KEY);location.reload()}});
+$("resumeText").addEventListener("input",save);$("jobDescription").addEventListener("input",save);
+document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",async()=>{const el=$(b.dataset.copy);const text=el?.innerText||"";if(!text){toast("目前沒有可複製的內容");return}try{await navigator.clipboard.writeText(text);toast("已複製到剪貼簿")}catch(e){toast("瀏覽器不允許複製，請手動選取")}}));
+function renderResult(id, content){const el=$(id);if(!el)return;el.classList.remove("empty-state");el.classList.add("result-content");el.innerHTML=markdownLite(content)}
+function markdownLite(text){let s=escapeHTML(text);s=s.replace(/^### (.*)$/gm,"<h3>$1</h3>").replace(/^## (.*)$/gm,"<h2>$1</h2>").replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/^\s*[-•] (.*)$/gm,"<li>$1</li>").replace(/(<li>.*<\/li>\n?)+/gs,m=>"<ul>"+m+"</ul>").replace(/\n\n/g,"</p><p>").replace(/\n/g,"<br>");return "<p>"+s+"</p>"}
+function getResume(){return $("resumeText").value.trim()||state.resume||""}
+async function askAI(action,payload,resultId){
+  const resume=getResume();if(action!=="interview"&&!resume){toast("請先在「履歷健檢」貼上或匯入履歷內容");showView("check");return}
+  if(!API_URL.startsWith("https://")||API_URL.includes("YOUR-WORKER")){toast("請先設定 Cloudflare Worker API 網址，詳見 README");return}
+  $("loadingOverlay").classList.add("show");
+  try{
+    const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,resume,...payload})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"AI 服務暫時無法使用");
+    const output=data.output||"沒有取得分析結果";renderResult(resultId,output);state.results[resultId]=output;save();toast("AI 分析完成");
+  }catch(err){toast(err.message||"連線失敗，請稍後再試");}
+  finally{$("loadingOverlay").classList.remove("show")}
+}
+document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{
+ const a=b.dataset.action;
+ if(a==="review")askAI(a,{}, "reviewResult");
+ if(a==="write"){const role=$("writerRole").value.trim(),content=$("writerInput").value.trim();if(!content){toast("請輸入原始工作內容");return}askAI(a,{role,content,focus:$("writerFocus").value},"writerResult")}
+ if(a==="match"){const job=$("jobDescription").value.trim();if(!job){toast("請貼上目標職缺描述");return}askAI(a,{jobTitle:$("jobTitle").value,jobDescription:job},"matchResult")}
+ if(a==="translate"){const content=$("translateInput").value.trim();if(!content){toast("請輸入工作經歷");return}askAI(a,{content,targetRole:$("translateTarget").value,context:$("translateContext").value},"translateResult")}
+ if(a==="interview"){const question=$("interviewQuestion").value.trim(),answer=$("interviewAnswer").value.trim();if(!question){toast("請輸入面試題目");return}askAI(a,{role:$("interviewRole").value,question,answer},"interviewResult")}
+}));
+$("resumeFile").addEventListener("change",async(e)=>{const file=e.target.files[0];if(!file)return;$("fileStatus").textContent="正在讀取："+file.name;try{let text="";
+ if(file.name.toLowerCase().endsWith(".txt"))text=await file.text();
+ else if(file.name.toLowerCase().endsWith(".docx")){if(!window.mammoth)throw new Error("DOCX 解析元件載入失敗");const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});text=result.value}
+ else if(file.name.toLowerCase().endsWith(".pdf")){const pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;let pages=[];for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const c=await page.getTextContent();pages.push(c.items.map(x=>x.str).join(" "))}text=pages.join("\n")}
+ else throw new Error("目前僅支援 PDF、DOCX、TXT");
+ $("resumeText").value=text;save();$("fileStatus").textContent=`已匯入 ${file.name}（${text.length.toLocaleString()} 字元）`;toast("履歷檔案匯入成功");
+ }catch(err){$("fileStatus").textContent=err.message;toast(err.message)}});
+$("updatePreview").addEventListener("click",()=>{const name=$("cvName").value.trim()||"姓名尚未填寫";const title=$("cvTitle").value.trim();const contact=$("cvContact").value.trim();const summary=$("cvSummary").value.trim();const exp=$("cvExperience").value.trim();const skills=$("cvSkills").value.trim();const edu=$("cvEducation").value.trim();$("resumePaper").innerHTML=`<h1>${escapeHTML(name)}</h1><div class="resume-subtitle">${escapeHTML(title)}</div><div class="resume-contact">${escapeHTML(contact)}</div>${section("專業摘要",summary)}${section("工作經歷",exp)}${section("專業技能",skills)}${section("學歷與證照",edu)}`;updateProgress();toast("履歷預覽已更新")});
+function section(title,text){return text?`<h2>${title}</h2><p>${escapeHTML(text)}</p>`:""}
+$("printResume").addEventListener("click",()=>{if(!$("resumePaper").querySelector("h1"))$("updatePreview").click();window.print()});
+["cvName","cvExperience","cvTitle"].forEach(id=>$(id).addEventListener("input",updateProgress));
+restore();
+'''
+
+files["worker/index.js"] = r'''const ALLOWED_ACTIONS = new Set(["review","write","match","translate","interview"]);
+const SYSTEM = `你是一位專業、務實且重視誠信的繁體中文履歷顧問與職涯教練。請使用台灣常見職場用語，輸出清楚的 Markdown。核心規則：
+1. 絕不可捏造任職公司、職稱、年資、學歷、證照、工具熟練度、專案成果或績效數字。
+2. 若缺少量化數據，請標註「可補充的數據」，並提供使用者可自行確認的問題；不可自行填入推測數字。
+3. 區分使用者已具備的能力、可轉移能力與待補強能力，不可把接觸過寫成精通。
+4. 建議應具體、可執行，避免空泛形容詞。
+5. 不保證 ATS 通過或錄取；說明關鍵字匹配僅為參考。
+6. 使用者履歷可能包含個人資料，僅為本次請求處理，不要要求不必要的敏感資訊。`;
+
+function promptFor(action, d) {
+  const resume = String(d.resume || "").slice(0, 18000);
+  const job = String(d.jobDescription || "").slice(0, 10000);
+  const content = String(d.content || "").slice(0, 8000);
+  switch(action) {
+    case "review": return `請健檢以下履歷，請依序提供：整體印象、內容完整度、最有價值的 3 個亮點、最優先改善的 5 個問題、每項問題的修改示例、缺少但值得補充的資訊。請避免虛構。履歷：\n${resume}`;
+    case "write": return `請優化工作經歷，目標角色：${d.role||"未指定"}；偏重方向：${d.focus||"專業能力"}。原始內容：\n${content}\n\n目前履歷背景：\n${resume}\n\n請輸出：1. 精簡履歷 bullet 3-5 點 2. STAR 拆解 3. 可量化成果的追問（不可自行編數字）4. 需要使用者確認的事實。`;
+    case "match": return `請比較履歷與目標職缺。職稱：${d.jobTitle||"未指定"}。職缺內容：\n${job}\n\n履歷：\n${resume}\n\n請輸出：一、匹配摘要；二、已具備技能；三、可轉移技能；四、技能缺口；五、職缺關鍵字清單（已出現／未出現）；六、履歷調整建議；七、面試前應準備的證據。不可宣稱真實 ATS 分數或保證錄取。`;
+    case "translate": return `請把使用者的原始工作內容轉譯成目標職位能理解的能力描述。原始內容：\n${content}\n目標職位：${d.targetRole||"未指定"}\n補充背景：${d.context||"無"}\n履歷背景：\n${resume}\n\n請輸出：原始任務背後的能力、可轉移技能（標示推論程度）、目標職位語言版本 3 點、可放進履歷的版本、需要補問的事實。`;
+    case "interview": return `請擔任面試教練。目標職位：${d.role||"未指定"}。題目：${String(d.question||"").slice(0,3000)}。使用者回答：${String(d.answer||"尚未作答").slice(0,5000)}。履歷背景：\n${resume}\n\n若尚未作答，提供回答架構與思考提示；若已有回答，請從切題性、具體程度、邏輯、成果證據、表達自然度給回饋，提供保留原意的示範修正版、可能追問。不可替使用者虛構故事。`;
+  }
+}
+
+export default {
+ async fetch(request, env) {
+   const origin = request.headers.get("Origin") || "";
+   const allowed = (env.ALLOWED_ORIGIN || "").split(",").map(x=>x.trim()).filter(Boolean);
+   const originAllowed = allowed.includes("*") || allowed.includes(origin);
+   const cors = {
+     "Access-Control-Allow-Origin": originAllowed ? (allowed.includes("*") ? "*" : origin) : "null",
+     "Access-Control-Allow-Methods": "POST, OPTIONS",
+     "Access-Control-Allow-Headers": "Content-Type",
+     "Vary": "Origin"
+   };
+   if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
+   if (request.method !== "POST") return new Response("Method Not Allowed",{status:405,headers:cors});
+   if (!originAllowed) return Response.json({error:"此網站來源未被允許。請檢查 Worker 的 ALLOWED_ORIGIN 設定。"},{status:403,headers:cors});
+   try {
+     const body = await request.json();
+     if (!ALLOWED_ACTIONS.has(body.action)) return Response.json({error:"不支援的分析功能。"},{status:400,headers:cors});
+     if (!env.OPENAI_API_KEY) return Response.json({error:"伺服器尚未設定 AI API Key。"},{status:500,headers:cors});
+     const userPrompt = promptFor(body.action, body);
+     if (!userPrompt) return Response.json({error:"缺少分析內容。"},{status:400,headers:cors});
+     const model = env.OPENAI_MODEL || "gpt-4.1-mini";
+     const apiRes = await fetch("https://api.openai.com/v1/chat/completions",{
+       method:"POST",
+       headers:{"Authorization":`Bearer ${env.OPENAI_API_KEY}`,"Content-Type":"application/json"},
+       body:JSON.stringify({model,temperature:0.35,max_tokens:2200,messages:[{role:"system",content:SYSTEM},{role:"user",content:userPrompt}]})
+     });
+     const result = await apiRes.json();
+     if (!apiRes.ok) return Response.json({error:result.error?.message || "AI 服務回應錯誤。"},{status:502,headers:cors});
+     const output = result.choices?.[0]?.message?.content;
+     if (!output) return Response.json({error:"AI 沒有回傳文字結果。"},{status:502,headers:cors});
+     return Response.json({output},{headers:{...cors,"Cache-Control":"no-store"}});
+   } catch (e) {
+     return Response.json({error:"請求處理失敗，請確認輸入格式或稍後再試。"},{status:400,headers:cors});
+   }
+ }
+};
+'''
+
+files["worker/wrangler.toml"] = '''name = "ai-resume-pro-api"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+OPENAI_MODEL = "gpt-4.1-mini"
+# 部署後請改成你的 GitHub Pages 網址，例如 https://你的帳號.github.io
+ALLOWED_ORIGIN = "https://YOUR-USERNAME.github.io"
+'''
+
+files["README.md"] = r'''# AI Resume Pro
+
+可部署於 GitHub Pages 的繁體中文 AI 履歷平台，搭配 Cloudflare Workers 安全代理 OpenAI API。
+
+## 專案結構
+
+```text
+ai-resume-pro/
+├── index.html
+├── styles.css
+├── app.js
+├── README.md
+└── worker/
+    ├── index.js
+    └── wrangler.toml
+```
+
+## 功能
+
+1. 履歷健檢：PDF / DOCX / TXT 匯入、內容分析
+2. AI 履歷撰寫：STAR 架構、成果敘述與追問
+3. 職缺匹配：技能比對、關鍵字與職能差距
+4. 經歷轉譯：可轉移技能與跨領域履歷表述
+5. 履歷產生器：即時預覽、瀏覽器列印／另存 PDF
+6. AI 面試教練：回答架構、回饋與追問
+
+## 重要安全原則
+
+- **不要把 OpenAI API Key 放進 `app.js`、HTML、GitHub Repository 或任何前端程式碼。**
+- API Key 僅設定在 Cloudflare Worker Secret。
+- GitHub Pages 是靜態網站，不能自行保護放在前端的金鑰，因此使用 Worker 作為 API 代理。
+- 使用者履歷會在本機瀏覽器暫存；點擊 AI 分析時，履歷文字會傳送到你設定的 Worker，再轉送 OpenAI。請在正式公開前補上隱私權政策與資料處理告知。
+- 本範例未實作登入、使用者身分驗證、付費額度或完整濫用防護。公開提供服務前，應加上 Cloudflare Turnstile、速率限制、用量上限及必要的資料保護措施。
+
+---
+
+## A. 部署前端到 GitHub Pages
+
+1. 在 GitHub 建立 Repository，例如 `ai-resume-pro`。
+2. 將 `index.html`、`styles.css`、`app.js`、`README.md` 上傳至 Repository 根目錄。
+3. 開啟 Repository 的 **Settings → Pages**。
+4. 在 **Build and deployment** 選擇 **Deploy from a branch**。
+5. Branch 選 `main`，資料夾選 `/ (root)`，按 Save。
+6. 等待 GitHub Pages 部署完成。網址通常是：
+   - `https://你的帳號.github.io/ai-resume-pro/`
+   - 若 Repository 名稱是 `你的帳號.github.io`，網址則是 `https://你的帳號.github.io/`
+
+GitHub Pages 網址可能需要數分鐘才會生效。
+
+## B. 部署 Cloudflare Worker（安全 API）
+
+### 1. 建立 Worker
+
+1. 登入 Cloudflare Dashboard。
+2. 進入 **Workers & Pages**。
+3. 建立 Worker，名稱例如 `ai-resume-pro-api`。
+4. 選擇編輯程式碼，將 `worker/index.js` 全部貼上並部署。
+
+也可以在本機安裝 Node.js 與 Wrangler 後執行：
+
+```bash
+cd worker
+npm install -g wrangler
+wrangler login
+wrangler deploy
+```
+
+### 2. 設定 API Key Secret
+
+在 `worker` 目錄執行：
+
+```bash
+wrangler secret put OPENAI_API_KEY
+```
+
+依提示貼上你的 OpenAI API Key。金鑰只會存於 Worker Secret，不要寫進程式碼。
+
+### 3. 設定允許的網站來源
+
+在 Cloudflare Worker 的 Settings → Variables and Secrets，設定：
+
+- `OPENAI_MODEL`：`gpt-4.1-mini`（可依帳戶可用模型調整）
+- `ALLOWED_ORIGIN`：你的 GitHub Pages **Origin**，例如 `https://yourname.github.io`
+
+注意：Origin 不包含 repository 子路徑，也不包含結尾 `/`。如果你使用自訂網域，填入自訂網域的 origin。請勿為了方便長期設成 `*`。
+
+若使用 Wrangler，請編輯 `worker/wrangler.toml` 中的 `ALLOWED_ORIGIN`，然後重新部署：
+
+```bash
+wrangler deploy
+```
+
+### 4. 設定前端 Worker 網址
+
+部署成功後會得到 Worker URL，例如：
+
+`https://ai-resume-pro-api.your-subdomain.workers.dev`
+
+打開根目錄的 `app.js`，找到：
+
+```js
+const API_URL = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev";
+```
+
+換成你的 Worker URL，再 commit / push 到 GitHub。
+
+### 5. 測試
+
+- 開啟 GitHub Pages 網站。
+- 貼上測試履歷文字。
+- 點擊「AI 分析履歷」。
+- 若看到 CORS 錯誤，請確認 `ALLOWED_ORIGIN` 與瀏覽器網址的 origin 完全一致。
+- 若顯示 API Key 未設定，請確認 Worker Secret 名稱為 `OPENAI_API_KEY`。
+- 若 AI 回傳模型錯誤，請確認 `OPENAI_MODEL` 是你的 API 帳戶可用的模型。
+
+---
+
+## C. 本機預覽
+
+不要直接用 `file://` 開啟，建議在專案根目錄執行：
+
+```bash
+python -m http.server 8000
+```
+
+瀏覽器開啟 `http://localhost:8000`。若要從本機測試 Worker，須把 `http://localhost:8000` 加入 Worker 的 `ALLOWED_ORIGIN`，測試完成後再移除。
+
+## D. 後續正式上線前建議
+
+- 增加隱私權政策、服務條款及資料刪除說明。
+- 加入 Cloudflare Turnstile 與每 IP／每使用者速率限制。
+- 設定每日 API 預算與用量告警。
+- 加入後端輸入長度限制、記錄最小化與錯誤監控。
+- 若要支援多位使用者的雲端履歷保存，需另建登入與資料庫，不應只依賴 localStorage。
+- PDF/DOCX 解析採瀏覽器端第三方函式庫；掃描型 PDF 可能無法抽取文字，需 OCR 才能辨識。
+
+## E. 目前版本限制
+
+- 不包含會員登入、雲端同步、多人權限或付款功能。
+- 履歷產生器使用瀏覽器列印功能另存 PDF，非專業排版引擎。
+- ATS 分析是 AI 依提供文字進行的參考比對，不等同企業內部 ATS 系統評分。
+- AI 產出需由使用者核實，不能直接視為真實工作成果或保證錄取。
+'''
+
+for name, content in files.items():
+    path = os.path.join(root, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+zip_path = "/mnt/data/AI-Resume-Pro-GitHub-Pages.zip"
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+    for base, _, names in os.walk(root):
+        for name in names:
+            full = os.path.join(base, name)
+            z.write(full, os.path.relpath(full, root))
+
+print("Created:", zip_path)
+print("Files:", list(files.keys()))
